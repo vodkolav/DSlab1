@@ -308,7 +308,7 @@ class preproc():
 
     @staticmethod
     def curves(cAse: Case, dopad=True, *args, **kwargs):
-        curves_dict = cAse.get_path('tracks.harvest.curves.data')
+        curves_dict = cAse.get_path('tracks.curves.data')
         curvesdf, color_map = preproc_curves_data(curves_dict, dopad = dopad, *args, **kwargs)
         curvesdf["case_id"] = cAse.get_path("ID.case_id")
         curvesdf["case_index"] = cAse.get_path("ID.case_index")
@@ -318,7 +318,7 @@ class preproc():
 
     @staticmethod
     def sim(cAse: Case, *args, **kwargs):
-        sim_dict = cAse.get_path('tracks.harvest.simulation.data')
+        sim_dict = cAse.get_path('tracks.simulation.data')
         simdf = preproc_sim_data(sim_dict, *args, **kwargs)
         simdf["case_id"] = cAse.get_path("ID.case_id")
         return simdf
@@ -326,7 +326,7 @@ class preproc():
 
     @staticmethod
     def intersections(cAse: Case, *args, **kwargs):
-        intersections_dict = cAse.get_path('tracks.harvest.intersections.data')
+        intersections_dict = cAse.get_path('tracks.intersections.data')
         intersectionsdf = preproc_intersections_data(intersections_dict, *args, **kwargs)
         intersectionsdf["case_id"] = cAse.get_path("ID.case_id")
         return intersectionsdf

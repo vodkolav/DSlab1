@@ -31,13 +31,6 @@ class FemSimPipeline(Pipeline):
         return 
 
 
-    def set_telemetry(self, tele: TelemetryManager):
-        #TODO: check if tele can just be passed to __init__ on creation of pipeline
-        # or do we require a separate set_telemetry step? 
-
-        self.tele = tele
-
-
     # def init_physics(self, new_case):
     #     pth = "Capstone/src/Rockets/Simulation/assets/Physics.canvas"
     #     self.physics = Physics(pth, overrides=new_case.config["Physics"])

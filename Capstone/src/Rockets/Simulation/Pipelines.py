@@ -32,18 +32,6 @@ class SimPipeline(Pipeline):
         return 
 
 
-    def set_telemetry(self, tele: TelemetryManager):
-        #TODO: check if tele can just be passed to __init__ on creation of pipeline
-        # or do we require a separate set_telemetry step? 
-
-        self.tele = tele
-        
-        # pth = ".tracks.resources"
-        # conf = get_path(pth, self.case_template())
-        # at this point case is not yet initialized, so we use default config from case_template
-        # self.tele.AttachSensor(self, "execute", pth, config = conf)
-
-
     def init_physics(self, new_case):
         pth = "Capstone/src/Rockets/Simulation/assets/Physics.canvas"
         self.physics = Physics(pth, overrides=new_case.config["Physics"])

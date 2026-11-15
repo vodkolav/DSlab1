@@ -9,7 +9,6 @@ from Rockets.utils import describe, clip, shape, pick, trypop
 from Benchmarking.Pipeline import Pipeline
 from Benchmarking.telemetry_manager import TelemetryManager
 from Benchmarking.Case import Case
-from copy import deepcopy
 
 class CompareSimsPipeline(Pipeline):
 
@@ -18,11 +17,22 @@ class CompareSimsPipeline(Pipeline):
         # Order of initializers matters, as some depend on others.
         # If a parameter changes, all downstream initializers must re-run.
         # * since Python 3.7 dicts preserve insertion order
-        self.initializers = {
-                ".config.Physics": self.init_physics,
-                ".config.SFparams": self.init_sim,
+        self._initializers = {
+                ".ID.experiment_id": "pipeline",
+                ".config.Physics": "init_physics",
+                ".config.SFparams": "init_sim",
             }
         self.simResult = []
+
+        # conf = {"func_name": ["init_sim"], 
+        #         "Class": "CompareSimsPipeline",
+        #         "sensor": "timer"}
+        # self.AttachSensor(self.pipeline, ".tracks.Pipeline", **conf)
+
+    @property
+    def initializers(self):
+        return {k: getattr(self,n) for k,n in self._initializers.items()}
+
 
     @property
     def case_config(self):
@@ -35,11 +45,8 @@ class CompareSimsPipeline(Pipeline):
         return 
 
 
-    def set_telemetry(self, tele: TelemetryManager):
-        #TODO: check if tele can just be passed to __init__ on creation of pipeline
-        # or do we require a separate set_telemetry step? 
-
-        self.tele = tele
+    def pipeline(self, *args, **kwargs):
+        return self
 
 
     def init_physics(self, new_case: Case):
@@ -55,7 +62,7 @@ class CompareSimsPipeline(Pipeline):
 
         else:
             raise ValueError(f"We don't know what is '{self.SimClass}' simulation class")
-
+        return self.physics
 
 
     def init_sim(self, new_case: Case):

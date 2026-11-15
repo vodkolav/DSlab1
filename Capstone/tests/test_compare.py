@@ -64,37 +64,52 @@ AuxParams = {
 
 tracks = {
     "Lagrangian": {
-        "harvest": {
-            "curves": {
-                "func_name": "dump_curves", 
-                "varnames": ["self.I", "self.XY", "self.A", "self.B", "F",
-                            "self.SimStep", "self.N", "E", "self.d"],
-                "on_size_mismatch": "error"},
-            "simulation": {
-                    "func_name": "dump_simulation", 
-                    "varnames": ["self.SimStep","self.Web", "self.Time",
-                                "Perimeter", "npoints", "tpoints", "Thrust", "P_c"],
-                    "on_size_mismatch": "error"
-            }
-        }
-    },
+        "curves": {
+            "sensor": "harvest",
+            "func_name": "dump_curves", 
+            "varnames": ["self.I", "self.XY", "self.A", "self.B", "F",
+                        "self.SimStep", "self.N", "E", "self.d"],
+            "on_size_mismatch": "error"},
+        "simulation": {
+            "sensor": "harvest",
+            "func_name": "dump_simulation", 
+            "varnames": ["self.SimStep","self.Web", "self.Time",
+                        "Perimeter", "npoints", "tpoints", "Thrust", "P_c"],
+            "on_size_mismatch": "error"},
+
+        "Pipeline": {
+            "sensor": "timer",
+            "func_name": ["init_physics", "init_sim", "run_case", "post_case"], 
+            "Class": "CompareSimsPipeline",
+            "precision": "ms"}
+        },
+
     "FemSim": {
-        "harvest": {
-            "curves": {
-                "func_name": "dump_curves", 
-                "varnames": ["I", "X", "Y", "SimStep", "lvl", "patch", "npoints"],
-                "on_size_mismatch": "error"},
-            "mesh": {
-                "func_name": "dump_mesh", 
-                "varnames": ["mesh_ref.x", "mesh_ref.y", "triangles", "S_ref"],
-                "on_size_mismatch": "warn",
-                "break_2d_vectors": False},
-            "simulation": {
-                    "func_name": "dump_simulation", 
-                    "varnames": ["SimStep", "Web", "Time", 
-                                "Perimeter", "npoints", "tpoints", "Thrust", "P_c"],
-                    "on_size_mismatch": "error"
-                }
+        "curves": {
+            "sensor": "harvest",
+            "Class": "FemSim",
+            "func_name": "dump_curves", 
+            "varnames": ["I", "X", "Y", "SimStep", "lvl", "patch", "npoints"],
+            "on_size_mismatch": "error"},
+        "mesh": {
+            "sensor": "harvest",
+            "Class": "FemSim",
+            "func_name": "dump_mesh", 
+            "varnames": ["mesh_ref.x", "mesh_ref.y", "triangles", "S_ref"],
+            "on_size_mismatch": "warn",
+            "break_2d_vectors": False},
+        "simulation": {
+            "sensor": "harvest",
+            "Class": "FemSim",
+            "func_name": "dump_simulation", 
+            "varnames": ["SimStep", "Web", "Time", 
+                         "Perimeter", "npoints", "tpoints", "Thrust", "P_c"],
+            "on_size_mismatch": "error"},
+        "Pipeline": {
+            "sensor": "timer",
+            "Class": "CompareSimsPipeline",
+            "func_name": ["init_physics", "init_sim", "run_case", "post_case"], 
+            "precision": "ms"
             }
         }
     }
