@@ -7,7 +7,7 @@ from pathlib import Path
 import os
 from copy import deepcopy
 
-from Rockets.Simulation.Pipelines import SimPipeline
+from Rockets.Pipelines.Lagrangian import SimPipeline
 from Rockets.utils import parse_sf_params
 from Rockets.Simulation.Plots import preproc_log_data, Log, save_fig
 

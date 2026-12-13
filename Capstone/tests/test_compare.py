@@ -7,7 +7,7 @@ import os
 from copy import deepcopy
 
 from Rockets.Pipelines.CompareSims import CompareSimsPipeline
-from Rockets.Simulation.Pipelines import SimPipeline
+from Rockets.Pipelines.Lagrangian import SimPipeline
 
 from Rockets.Simulation.Plots import preproc_log_data, Log, save_fig
 import SFparams 
