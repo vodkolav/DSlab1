@@ -172,3 +172,7 @@ DSlab2/logs
 .idea/
 Capstone/src/Rockets/Kang/Listing
 **/secrets.json
+
+Capstone/src/Rockets/Nodez/
+Capstone/src/Rockets/Notebooks/*.png
+Capstone/src/Rockets/**/*.html
