@@ -47,12 +47,13 @@ def circumference(XY):
     return C 
 
 
-def grain(func, n):
-    T = np.linspace(0, np.pi*2, n, endpoint=False) + 0.0001
+def grain(func, n, endpoint=False, Rmax = 3):
+    T = np.linspace(0, np.pi*2, n, endpoint=endpoint) + 0.0001
     # T = np.append(T, T[:1])
     I = np.arange(len(T))
     # Calculate Radius for each Theta
     R = func(T)
+    R = np.minimum(R,Rmax)
     RT = np.stack((R,T), axis=1)
 
     X, Y = pol2cart(R, T)

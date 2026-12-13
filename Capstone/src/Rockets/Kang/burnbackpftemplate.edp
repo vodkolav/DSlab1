@@ -19,6 +19,7 @@ plot(Th, wait=1);
 
 // Variables
 real v = 1.0;
+//TODO: make alfa a parameter.
 real alfa = 0.1;
 real C = $CPF;
 int nitr = 10;

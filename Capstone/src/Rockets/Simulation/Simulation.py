@@ -12,7 +12,7 @@ from Benchmarking.telemetry_manager import DummyTelemetryManager
 
 class Lagrangian:
 
-    def __init__(self, func, physics, n = 1000, d = None, window_size=50, interp_method = 'manydumb', **kwargs ):
+    def __init__(self, func, physics, n = 1000, Delta_r = None, window_size=50, interp_method = 'manydumb', **kwargs ):
         """Simulate SRM burnback
 
         Args:
@@ -65,9 +65,9 @@ class Lagrangian:
 
         self.M = Magn(self.S)
 
-        self.d = d if bool(d) else bimodal_means(self.M).min()
+        self.Delta_r = Delta_r if bool(Delta_r) else bimodal_means(self.M).min()
 
-        divergents = rarefactions(self.M, self.d)
+        divergents = rarefactions(self.M, self.Delta_r)
 
         newI, newXY =  self.fill(self.I, self.XY, divergents )
 
@@ -79,7 +79,7 @@ class Lagrangian:
 
         self.S = segments(self.XY)
         self.M = Magn(self.S)
-        self.d = d if bool(d) else bimodal_means(self.M).max()
+        self.Delta_r = Delta_r if bool(Delta_r) else bimodal_means(self.M).max()
 
 
         iB = np.ones_like(newI)*2
@@ -220,8 +220,8 @@ class Lagrangian:
         elif method == 'slerp':
             # not working! 
             f,t = cslice(i-1,i+1, XY1.shape[0])
-            newN = slerp(self.N[f,:], self.N[t,:], self.d)
-            xy = self.advance(XY1[f,:], newN, self.d, True)
+            newN = slerp(self.N[f,:], self.N[t,:], self.Delta_r)
+            xy = self.advance(XY1[f,:], newN, self.Delta_r, True)
             onns = np.ones(xy.shape[0])
 
         else: 
@@ -248,7 +248,7 @@ class Lagrangian:
 
             l_d = self.M[divergents]  # lengths of those segments
 
-            P_d = (l_d/self.d).astype(int) # number of points to add along each such segment
+            P_d = (l_d/self.Delta_r).astype(int) # number of points to add along each such segment
 
 
             newXY = np.zeros((0,2))
@@ -288,7 +288,7 @@ class Lagrangian:
 # Advance all points in their Normal direction
         self.N = normals(XY)
 
-        E = self.advance(XY, self.N, self.d, A)
+        E = self.advance(XY, self.N, self.Delta_r, A)
         if not (XY.shape[0]  == self.N.shape[0] == I.shape[0]):
             raise ValueError('All inputs must have same length')
 
@@ -334,7 +334,7 @@ class Lagrangian:
 
         self.M = Magn(self.S)
 
-        divergents = rarefactions(self.M, self.d)
+        divergents = rarefactions(self.M, self.Delta_r)
 
 # birth new points for filling the rarefactions
         iI, iXY =  self.fill(I1, XY1, divergents )
@@ -354,11 +354,11 @@ class Lagrangian:
         Perimeter = np.sum(self.M*A2)
 
 
-        inpt = {r"J_{s}": Perimeter, r"Delta_{r}": self.d}
+        inpt = {r"J_{s}": Perimeter, r"Delta_{r}": self.Delta_r}
 
         Thrust, Delta_t, P_c = self.Ph.calculate(inpt)
 
-        self.Web+=self.d
+        self.Web+=self.Delta_r
         self.Time+=Delta_t
 
         npoints = A2.sum() # active points
@@ -393,7 +393,7 @@ class Lagrangian:
             dict: dictionary of results data
         """
         
-        self.tele.print('Simulation step size(d):', self.d)
+        self.tele.print('Simulation step size(d):', self.Delta_r)
         self.tele.print('Simulation Steps:', steps)
         self.tele.print('Curve points (n):', self.n)
 

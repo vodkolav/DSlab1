@@ -20,45 +20,48 @@ simParams = {"Lagrangian":
                 {
                 "Class": "Lagrangian",
                 "steps": 500,
+                "Delta_r": 0.0001,
                 "n": 800,
                 "window_size": 100, 
                 "interp":  "interp_parametric" #'manydumb'
                 },
              "FemSim": dict(
                 Class="FemSim",
-                nm_o=100, 
+                nm_o=1000, 
                 nm_i=100, 
                 C_pf=1e8, 
                 Ro=1.0, 
-                Ri=0.1)
+                Ri=0.1,
+                Delta_r = 0.01)
             }
 
 
 PhysicsParams = {"Lagrangian": {
                     'L': 1,
-                    'R': 1,
-                    'd_{t}': 0.05,
-                    'd_{e}': 0.1505,
+                    'R': 0.1,
+                    'd_t': 0.05,
+                    'd_e': 0.1505,
                     'a': 1.24e-5,
                     'n': 0.4,
-                    'rho_{p}': 1600,
+                    'rho_p': 1600,
                     'C_star': 1500,
                     'C_{FO}': 1.6,
                     'gamma': 1.2,
-                    'P_{a}': 101325,
+                    'P_a': 101325.0,
                     'R_{P}': 1/70,
                 },
                 "FemSim": dict(
-                    At = 5e-2,
-                    a = 2e-4,
-                    n = 0.3,
-                    rho_p = 1700.0,
-                    c_star = 1400.0)
+                    d_t = 0.05,
+                    a = 1.24e-5,
+                    n = 0.4,
+                    rho_p = 1600.0,
+                    C_star = 1500.0,
+                    P_a = 101325.0)
         }
 
 # TODO: maybe better to establish some kind of reference here
 AuxParams = {
-    "steps": 500,
+    "steps": 100,
     "R": 1.0
 }
 
@@ -68,7 +71,7 @@ tracks = {
             "sensor": "harvest",
             "func_name": "dump_curves", 
             "varnames": ["self.I", "self.XY", "self.A", "self.B", "F",
-                        "self.SimStep", "self.N", "E", "self.d"],
+                        "self.SimStep", "self.N", "E", "self.Delta_r"],
             "on_size_mismatch": "error"},
         "simulation": {
             "sensor": "harvest",
@@ -81,7 +84,7 @@ tracks = {
             "sensor": "timer",
             "func_name": ["init_physics", "init_sim", "run_case", "post_case"], 
             "Class": "CompareSimsPipeline",
-            "precision": "ms"}
+            "precision": "s"}
         },
 
     "FemSim": {
@@ -109,7 +112,7 @@ tracks = {
             "sensor": "timer",
             "Class": "CompareSimsPipeline",
             "func_name": ["init_physics", "init_sim", "run_case", "post_case"], 
-            "precision": "ms"
+            "precision": "s"
             }
         }
     }
@@ -123,17 +126,18 @@ def signature(sf: dict, sim:dict):
 
     fields = ["Class"]
     a = [f"{k}={v}" for k,v in sim.items() if k in fields]
-    
-    a.extend([f"{k}={v}" for k,v in sf.items()])
+    b = [f"{k}={v}" for k,v in sf.items()]
+
+    b.extend(a)
 
     # a.extend([f"{k}={v}" for k,v in sim.items()])
-    return " ".join(a)
+    return " ".join(b)
 
 
 # files = SFparams.from_screenshots(dataroot + "SFs")
 files = SFparams.from_consts()
 
-sims = ["Lagrangian", "FemSim"]
+sims = ["Lagrangian"] #, "FemSim"]
 
 cases = []
 

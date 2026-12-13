@@ -19,6 +19,8 @@ def dots_and_arrows(dfC, color_map, dfI, **kwargs):
     dfC["statCol"] = dfC.status.map(color_map)
 
     lockscale = trypop(kwargs,"lockscale", False)
+    height = trypop(kwargs,"height", 600)
+    width = trypop(kwargs,"width", 1200)
 
 
     Nx, Ny = dfC.Ex - dfC.X, dfC.Ey - dfC.Y
@@ -27,7 +29,7 @@ def dots_and_arrows(dfC, color_map, dfI, **kwargs):
                            name='Propagation',
                            hoverinfo = 'text',
                            hovertext=dfC.hovertext, 
-                           scale=1, arrow_scale=.09)
+                           scale=1, arrow_scale=.3)
 
 
     
@@ -56,8 +58,12 @@ def dots_and_arrows(dfC, color_map, dfI, **kwargs):
     fig.add_trace(go.Scatter(x=dfC.Ex, y=dfC.Ey, 
                              name='$X_n\' points$',
                              hovertext=dfC.hovertext,
-                             marker=dict(size=4,
-                                         color=dfC.statCol), 
+                             marker=dict(size=8,
+                                         color=dfC.statCol,
+                                        #  line=dict(
+                                        #     color='black',
+                                        #     width=1)
+                                            ), 
                              mode='markers',
                              ))
 
@@ -72,7 +78,7 @@ def dots_and_arrows(dfC, color_map, dfI, **kwargs):
 
     # fig.update_layout(shapes = [casing(SIM.hr)])
 
-    # fig.update_layout(width=400, height=400)
+    fig.update_layout(width=width, height=height)
 
     if lockscale:
         fig.update_yaxes(scaleanchor="x", scaleratio=1)
@@ -236,6 +242,26 @@ ColorMappingMD = """
 | #00FFFF | cyn | 0kep | 2brr | 1end |10    brr end | 10  |
 """
 
+def colmap3(R,G,B):
+    base = 2**8
+    names = [R,G,B]
+    ends = np.array([len(n)-1 for n in names])
+    vals = [np.arange(e+1) for e in ends]
+    b = np.arange(2,-1,-1)
+    
+    units = base**b
+    RGB = np.array(np.meshgrid(*vals)).T.reshape(-1, 3)
+    out = []
+    for I in RGB:
+        n = [names[v][n] for v,n in  enumerate(I)]
+        n = " ".join(n)
+        sm = units * (I/ends * (base-1)).astype(int)
+        v = int(sum(sm))
+        hx = f'#{v:06x}'.upper()
+        out.append([*I, sum((I)*[1,4,2]), hx, n, v, ])
+    df = pd.DataFrame(out, columns=["R","G","B","S","Hex","desc","num"])
+    return df.set_index("S")
+
 
 def preproc_curves_data(HScurves, dopad = False, **kwargs):
 
@@ -265,7 +291,15 @@ def preproc_curves_data(HScurves, dopad = False, **kwargs):
     
     HScurves['Imod10'] = (HScurves['I']%10).astype(str)
 
-    mapping = from_md(ColorMappingMD)
+    # mapping = from_md(ColorMappingMD)
+
+    labels  = [["kep", "del"],
+               ["old", "bis", "brr"],
+               ["act", "end"],
+        #   ["old", "brn"],
+              ]
+        # 256,256,256]
+    mapping = colmap3(*labels)
 
     cat_map   = mapping.desc.to_dict()
     color_map = mapping.Hex.to_dict()
@@ -299,6 +333,8 @@ def preproc_intersections_data(HSintersections, **kwargs):
 
 class preproc():
 
+    tracks = "tracks.harvest"
+
     @staticmethod
     def conf(cAse: Case, *args, **kwargs):
         wat = [pd.Series([f"{k} = {v}" for k,v in vals.items()], name = conf) 
@@ -308,7 +344,7 @@ class preproc():
 
     @staticmethod
     def curves(cAse: Case, dopad=True, *args, **kwargs):
-        curves_dict = cAse.get_path('tracks.curves.data')
+        curves_dict = cAse.get_path(preproc.tracks + '.curves.data')
         curvesdf, color_map = preproc_curves_data(curves_dict, dopad = dopad, *args, **kwargs)
         curvesdf["case_id"] = cAse.get_path("ID.case_id")
         curvesdf["case_index"] = cAse.get_path("ID.case_index")
@@ -318,7 +354,7 @@ class preproc():
 
     @staticmethod
     def sim(cAse: Case, *args, **kwargs):
-        sim_dict = cAse.get_path('tracks.simulation.data')
+        sim_dict = cAse.get_path(preproc.tracks + '.simulation.data')
         simdf = preproc_sim_data(sim_dict, *args, **kwargs)
         simdf["case_id"] = cAse.get_path("ID.case_id")
         return simdf
@@ -326,7 +362,7 @@ class preproc():
 
     @staticmethod
     def intersections(cAse: Case, *args, **kwargs):
-        intersections_dict = cAse.get_path('tracks.intersections.data')
+        intersections_dict = cAse.get_path(preproc.tracks + '.intersections.data')
         intersectionsdf = preproc_intersections_data(intersections_dict, *args, **kwargs)
         intersectionsdf["case_id"] = cAse.get_path("ID.case_id")
         return intersectionsdf
@@ -377,6 +413,10 @@ def animate(curvesDF, hull_radius, color_map, **kwargs):
 
     title = "Case " + str(curvesDF.case_index[0]) + ": " +  str(curvesDF.case_id[0])
 
+    size = trypop(kwargs, "size", 1)
+
+    # size = np.ones(curvesDF.shape[0])*size
+
     fig = px.scatter(curvesDF, x="X", y="Y",
                         color="status", 
                         # animation_group="I",
@@ -396,7 +436,7 @@ def animate(curvesDF, hull_radius, color_map, **kwargs):
                         )
 
     fig.update_layout(shapes = [casing(hull_radius)], template='ggplot2')
-    fig.update_traces(marker=dict(size=4))
+    fig.update_traces(marker=dict(size=size))
 
     if lockscale:
         fig.update_yaxes(scaleanchor="x", scaleratio=1)
@@ -419,11 +459,14 @@ def casing(R):
     
     shape = dict(
             type="circle",
+            name="Casing",
+            layer="between",
+            showlegend=True,
             x0=x0, y0=y0, x1=x1, y1=y1,
             xref="x", yref="y",            # Locks the circle to data coordinates
             line=dict(
                 color="grey", 
-                width=1,
+                width=3,
                 # dash="dash"                # Options: 'solid', 'dash', 'dot', 'dashdot'
             ),
             fillcolor="rgba(0, 0, 0, 0)"   # Keeps the inside transparent so data shows through
@@ -435,7 +478,7 @@ def casing(R):
 def Web(curvesDF, hull_radius, color='StepMod10', **kwargs):
 
     #R upper bound
-    Rub = np.ceil(hull_radius*1.01) 
+    Rub = np.round(hull_radius*1.1, decimals=2) 
 
     lockscale = trypop(kwargs,"lockscale", False)
 
@@ -455,7 +498,8 @@ def Web(curvesDF, hull_radius, color='StepMod10', **kwargs):
     grain.update_layout(shapes=[casing(hull_radius)])
     grain.update_traces(marker=dict(size=4))
     if lockscale:
-        grain.update_yaxes(scaleanchor="x", scaleratio=1)
+        grain.update_yaxes(scaleanchor="x", scaleratio=1, range=[-Rub,Rub])
+        grain.update_xaxes(range=[-Rub,Rub])
     return grain
 
 

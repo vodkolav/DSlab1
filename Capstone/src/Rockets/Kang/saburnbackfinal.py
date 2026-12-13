@@ -79,19 +79,18 @@ def solve_burnback(
     return mesh, S
 
 
-def pressure_profile(mesh, S, DT=1e-2, plot=False,
+def pressure_profile(mesh, S, web_vals,
+                     plot=False,                     
                      rho_p = 1700.0,
-                     c_star = 1400.0,
+                     C_star = 1400.0,
                      a = 2e-4,
                      n = 0.3,
-                     At = 5e-2
+                     d_t = 5e-2,
+                     P_a = 101325.0
                      ):
 
-    sz = np.max(S) - np.min(S)
-    n_levels = int(sz/DT) + 1
-    web_vals = np.linspace(np.min(S), np.max(S), n_levels)
     Pc_curve = np.zeros_like(web_vals)
-    Pc_curve[0] = PC0
+    Pc_curve[0] = P_a
 
     perimeters, npoints = extract_contour_P1(
         web_vals, 
@@ -101,13 +100,14 @@ def pressure_profile(mesh, S, DT=1e-2, plot=False,
         plot=plot
     )
 
+    At = np.pi * (d_t**2) / 4
     Pc_curve[1:] = np.power(
-        (rho_p * perimeters[1:] * a * c_star / At),
+        (rho_p * perimeters[1:] * a * C_star / At),
         (1/(1 - n))
     )
 
     Pc_curve = np.array(Pc_curve)
-    Pc_curve = np.maximum(Pc_curve, PC0)
+    Pc_curve = np.maximum(Pc_curve, P_a)
     # Pc_curve[-1] = PC0
     Pc_MPA = np.array(Pc_curve)/MPA
 

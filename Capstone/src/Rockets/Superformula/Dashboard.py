@@ -61,10 +61,21 @@ class DashboardManager:
             case "layout":
                 return {"width": w, "height": h}
 
+    def Rmax(self,):
+
+        a = self.funcparams['a']
+        return a['Max'] * 1.1
+
+    def shapes(self, n):
+        a = self.funcparams['a']
+        amm = (np.array([a['Min'], a['Max']])*10).astype(int)/10
+        return np.linspace(*amm, n)
+
+
     def draw(self, formula, mode='lines'):
         
         R = formula(T)
-        Rmax = 5.5 # np.max(R)*1.1 # makes plot ranges invariant to rotations
+        Rmax = self.Rmax() # np.max(R)*1.1 # makes plot ranges invariant to rotations
         X, Y = pol2cart(R, T)
         fig = make_subplots(subplot_titles=('Y vs X', 'R vs T' ),
                             horizontal_spacing=0.1, vertical_spacing=0.1,
@@ -77,7 +88,7 @@ class DashboardManager:
 
         fig.update_layout(yaxis_range = [-Rmax, Rmax], 
                           xaxis_range = [-Rmax, Rmax], 
-                          shapes=[casing(1), casing(2), casing(3), casing(4),casing(5)], 
+                          shapes=[casing(i) for i in self.shapes(5)], 
                           **self.conf("layout"))
         return fig
 

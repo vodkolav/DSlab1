@@ -106,7 +106,7 @@ if __name__ == '__main__':
     print(x_pred)
 
     mesh_pred, S_pred = solve_burnback(a_pred, b_pred, m_pred, n1_pred, n2_pred, n3_pred, plot=True)
-    web_pred, Pc_pred, time_pred, perimeters, npoints = pressure_profile(mesh_pred, S_pred, DT=1e-2, plot=True)
+    web_pred, Pc_pred, time_pred, perimeters, npoints = pressure_profile(mesh_pred, S_pred, Delta_r=1e-2, plot=True)
 
     mse_val = energy_sf(x_pred, web_in, Ps_in, n_div =100)
 
