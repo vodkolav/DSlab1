@@ -333,7 +333,7 @@ def preproc_intersections_data(HSintersections, **kwargs):
 
 class preproc():
 
-    tracks = "tracks.harvest"
+    tracks = "tracks"
 
     @staticmethod
     def conf(cAse: Case, *args, **kwargs):
@@ -428,14 +428,14 @@ def animate(curvesDF, hull_radius, color_map, **kwargs):
                         title = title,
                         # direction= "counterclockwise", start_angle=0,
                         #color_discrete_sequence=px.colors.sequential.Plasma_r, 
-                        #template="plotly_dark",)
-                        
+                        # template="plotly_dark",
+                        # template='simple_white',
                         category_orders={"status": stats},
                         **kwargs,
                         # render_mode="SVG"
                         )
 
-    fig.update_layout(shapes = [casing(hull_radius)], template='ggplot2')
+    fig.update_layout(shapes = [casing(hull_radius)], template='simple_white')
     fig.update_traces(marker=dict(size=size))
 
     if lockscale:
@@ -591,7 +591,7 @@ def ConfTable(confdf):
     return fig
 
 
-def WebAndPerf(CAse):
+def WebAndPerf(CAse, **kwargs):
 
     config = CAse.config
 
@@ -623,7 +623,10 @@ def WebAndPerf(CAse):
     }
 
     MP = make_subplots( **subplots_config)
-    MP.update_layout(width=1200);
+
+    width = trypop(kwargs, 'width', 1000)
+    height = trypop(kwargs, 'height', 800)
+    MP.update_layout(width=width, height=height);
 
 
     maxsteps = config["Aux"]["steps"]

@@ -10,7 +10,7 @@ from pathlib import Path
 import os
 from copy import deepcopy
 
-from Rockets.Pipelines.FemSim import FemSimPipeline
+from Rockets.Pipelines.FemPipeline import FemSimPipeline
 from Rockets.utils import parse_sf_params
 from Rockets.Simulation.Plots import preproc_log_data, Log, save_fig
 

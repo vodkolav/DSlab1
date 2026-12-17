@@ -66,7 +66,7 @@ class CompareSimsPipeline(Pipeline):
 
 
     def init_sim(self, new_case: Case):
-        sfparams = new_case.config["SFparams"]
+        self.sfparams = new_case.config["SFparams"]
         simparms = new_case.config["simulation"]
 
 
@@ -74,16 +74,16 @@ class CompareSimsPipeline(Pipeline):
 
         if self.SimClass == "Lagrangian":
 
-            self.profile = formula1(**sfparams)
+            self.profile = formula1(**self.sfparams)
             self.SIM = Lagrangian(self.profile, self.physics, **simparms)
 
         elif self.SimClass == "FemSim":
             Physics = new_case.config["Physics"]
-            self.SIM = FemSim(sfparams, Physics, simparms )
+            self.SIM = FemSim(self.sfparams, Physics, simparms )
 
         else:
             raise ValueError(f"We don't know what is '{self.SimClass}' simulation class")
-
+        self.SIM.tele = self.tele
         return self.SIM
 
 
@@ -106,5 +106,8 @@ class CompareSimsPipeline(Pipeline):
 
 
     def results(self):
-        return self.simResult
+        return {
+            "SFparams": self.sfparams,
+            "Performance": self.simResult
+            }
 

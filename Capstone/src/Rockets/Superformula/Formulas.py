@@ -18,7 +18,8 @@ def formula1(funcname:str = "superformula",
                 n_1: float = -1,
                 n_2: float = 2,
                 n_3: float = 1,
-                s: float = 0,
+                s: float = 1,
+                alpha: float = 0,
                 o: float = 0,
                 invert: int = 0
                 ):
@@ -33,19 +34,20 @@ def formula1(funcname:str = "superformula",
         n_1 (float, optional): Shape parameter 1. Defaults to -1. Range:[-4:4:0.1].
         n_2 (float, optional): Shape parameter 2. Defaults to 2. Range:[-4:4:0.1].
         n_3 (float, optional): Shape parameter 3. Defaults to 2. Range:[-4:4:0.1].
-        s (float, optional): shape rotation in degrees. Defaults to 0. Range:[-180:180:1]
+        s (float, optional): shape scale. Defaults to 1. Range:[0.01:2:.01]
+        alpha (float, optional): shape rotation in degrees. Defaults to 0. Range:[-180:180:1]
         o (float, optional): vertical transition (offset). Defaults to 1. Range:[0:20:.1]
         invert (int, optional): invert R axis. Defaults to False. Range:[0:2:1]
     """
     # s = 3 # l is the horizontal transition
     # o = 1 # o is the vertical transition (offset)
 
-    s = deg2rad(s)
+    alpha = deg2rad(alpha)
 
     selection = {
-    "floor"       : lambda phi: floor(m*phi/(2*pi)) + s,  
+    "floor"       : lambda phi: floor(m*phi/(2*pi)) + alpha,  
 
-    "abs"         : lambda phi: abs(m*phi/(2*pi)) + s,  
+    "abs"         : lambda phi: abs(m*phi/(2*pi)) + alpha,  
 
     "acoscos"     : lambda phi: arcsin(cos(m*phi))/pi,
 
@@ -53,7 +55,7 @@ def formula1(funcname:str = "superformula",
 
     "sin"         : lambda phi: sign(sin(m*phi/4))/b,
 
-    "rombus"      : lambda phi: a / (cos(pi*m/4 - ((s + phi) % (2*pi*m/4)))),
+    "rombus"      : lambda phi: a / (cos(pi*m/4 - ((alpha + phi) % (2*pi*m/4)))),
 
     "sea-star"    : lambda phi: 1/a * abs(cos(m*phi)) + 1/b * (abs(sin(m*phi)))**0,
 
@@ -61,9 +63,9 @@ def formula1(funcname:str = "superformula",
 
     # "risingsun" : lambda phi: 1/a * (sign(cos(m*phi))) + 1,
 
-    "risingsun0"  : lambda phi: (      1/a *sign(cos(m*phi  )))      +   (sign(sin(m*phi  ))/b)**0 ,
-    "risingsun"   : lambda phi: ((abs((1/a)*ceil(cos(m*phi/4))))**n_2 + (abs((1/b)*ceil(sin((m*phi-2*pi)/4))))**n_3) ** (-1/n_1),
-    "superformula": lambda phi: ((abs((1/a)*     cos(m*phi/4)))**n_2 + (abs((1/b)*     sin(m*phi/4)))**n_3) ** (-n_1),
+    "risingsun0"  : lambda phi: s * (      1/a *sign(cos(m*phi  )))      +   (sign(sin(m*phi  ))/b)**0 ,
+    "risingsun"   : lambda phi: s * ((abs((1/a)*ceil(cos(m*phi/4))))**n_2 + (abs((1/b)*ceil(sin((m*phi-2*pi)/4))))**n_3) ** (-1/n_1),
+    "superformula": lambda phi: s * (((abs((1/a)*     cos(m*phi/4)))**n_2 + (abs((1/b)*     sin(m*phi/4)))**n_3) ** (-n_1)),
 
     # these 2 are the same. rising sun fits better into SF
     "square-wave" : lambda phi: sin(m*phi) /(10**-a * abs(sin(m*phi))),  
@@ -99,7 +101,7 @@ def formula1(funcname:str = "superformula",
 
     def func(phi):
 
-        r = chosen(phi + s)
+        r = chosen(phi + alpha)
         if invert:
             r = max(r)-r
         return r + o

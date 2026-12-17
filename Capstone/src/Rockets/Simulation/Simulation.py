@@ -34,6 +34,10 @@ class Lagrangian:
             raise ValueError('window_size must be >= 2')
         self.window_size = window_size
 
+        hrvstrconf = {"varnames": ["self.SimStep","self.Web", "self.Time", "Thrust", "P_c"],
+                      "on_size_mismatch": "error"}
+
+        self.harvester = Harvester(None, **hrvstrconf)
 
         avail_methods = ['dumb', 'manydumb', 'interp', 'interp_parametric', 'slerp']
         if interp_method not in avail_methods:
@@ -99,7 +103,8 @@ class Lagrangian:
         pass
 
     def dump_simulation(self, fnlocals):
-        pass
+        # harvester does not have to attach to something. It can be used like this as well.
+        self.harvester.collect(fnlocals=fnlocals)
 
 
     def validate_grain(self):
@@ -380,7 +385,7 @@ class Lagrangian:
 
 
     def case_summary(self):
-        return "TODO: come up with something"
+        return self.harvester.results()
 
 
     def run(self, steps = 1, *args, **kwargs):

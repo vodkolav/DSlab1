@@ -5,34 +5,38 @@ warnings.filterwarnings("ignore", category=FutureWarning)
 
 import os
 from copy import deepcopy
+import numpy as np
 
 from Rockets.Pipelines.CompareSims import CompareSimsPipeline
-from Rockets.Pipelines.Lagrangian import SimPipeline
+from Rockets.Pipelines.SimPipeline import SimPipeline
 
 from Rockets.Simulation.Plots import preproc_log_data, Log, save_fig
 import SFparams 
 from Benchmarking.Benchmarking import Bench
-from Benchmarking.utils import JQ
+from Benchmarking.utils import JQ, describe
+from Rockets import Templatase
 
 print(os.getcwd())
+
+Scale = 0.05
 
 simParams = {"Lagrangian": 
                 {
                 "Class": "Lagrangian",
                 "steps": 500,
-                "Delta_r": 0.0001,
+                "Delta_r": 0.001,
                 "n": 800,
                 "window_size": 100, 
                 "interp":  "interp_parametric" #'manydumb'
                 },
              "FemSim": dict(
                 Class="FemSim",
-                nm_o=1000, 
+                nm_o=500, 
                 nm_i=100, 
                 C_pf=1e8, 
-                Ro=1.0, 
-                Ri=0.1,
-                Delta_r = 0.01)
+                Ro=1.0 * Scale, 
+                Ri=0.1 * Scale,
+                Delta_r = 0.01 * Scale)
             }
 
 
@@ -62,7 +66,7 @@ PhysicsParams = {"Lagrangian": {
 # TODO: maybe better to establish some kind of reference here
 AuxParams = {
     "steps": 100,
-    "R": 1.0
+    "R": Scale
 }
 
 tracks = {
@@ -71,7 +75,7 @@ tracks = {
             "sensor": "harvest",
             "func_name": "dump_curves", 
             "varnames": ["self.I", "self.XY", "self.A", "self.B", "F",
-                        "self.SimStep", "self.N", "E", "self.Delta_r"],
+                         "self.SimStep", "self.N", "E", "self.Delta_r"],
             "on_size_mismatch": "error"},
         "simulation": {
             "sensor": "harvest",
@@ -134,27 +138,55 @@ def signature(sf: dict, sim:dict):
     return " ".join(b)
 
 
+SFpDefault = {'m': 6,
+ 'a': 0.5,
+ 'b': 0.5,
+ 'n_1':0.4 ,
+ 'n_2': 1,
+ 'n_3': 1,
+ 's' : Scale # 0.01
+ }
+
 # files = SFparams.from_screenshots(dataroot + "SFs")
-files = SFparams.from_consts()
+# dicts = SFparams.from_consts()
+# chosengrid = {
+#       "config.SFparams": dicts,
+#        }   
 
-sims = ["Lagrangian"] #, "FemSim"]
-
-cases = []
-
-for s in sims:
-    cases.extend([
-        {"config":{
-              "SFparams": p["SFparams"],
-              "simulation": deepcopy(simParams[s]),
+def get(s):
+    template = {
+          "config":{
+              "SFparams": SFpDefault,
+              "simulation": simParams[s],
               "Physics": PhysicsParams[s],
               "Aux": AuxParams},
-          "ID":{ 
-              "file": p["file"],
-              "case_signature": signature(p["SFparams"], simParams[s])},
-          "tracks": deepcopy(tracks[s])
-          } for p in files ])
+          "ID":{},
+          "summary":{},
+            #   "file": p["file"],
+            #   "case_signature": signature(p["SFparams"], simParams[s])},
+          "tracks": tracks[s]
+          }
+    return deepcopy(template)
 
 
+
+n_1 = np.round(np.arange(-2.59,2.99, .845),2)
+n_2 = np.round(np.arange(-2.59,2.99, .845),2)
+n_3 = np.round(np.arange(-2.59,2.99, .802),2)
+
+LagrGrid = {
+       "config.simulation.Class": ["Lagrangian"],
+      # "config.SFparams.n_1": n_1,
+        "config.SFparams.n_2": n_2,
+    #  "config.SFparams.n_3": n_3
+       }   
+
+FEMGrid = {
+       "config.simulation.Class": ["FemSim"],
+     #  "config.SFparams.n_1": n_1,
+       "config.SFparams.n_2": n_2[-2:],
+    #  "config.SFparams.n_3": n_3
+       }   
 
 bench = Bench(benchmarks_root=dataroot + "benchmarks",
               output_root= dataroot + "output",
@@ -170,8 +202,12 @@ bench.np_orient = "horz"
 bench.configure(CompareSimsPipeline)
 
 
-bench.set_cases(cases) # res) 
-# bench.unfurl_grid(case_template, chosengrid)
+# bench.set_cases(cases) # res) 
+# bench.unfurl_grid(Templatase.get("Lagrangian"), LagrGrid)
+
+bench.unfurl_grid(get("FemSim"), FEMGrid)
+
+
 
 bench.run_experiments()
 
