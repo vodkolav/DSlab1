@@ -2,6 +2,8 @@
 
 from copy import deepcopy
 
+
+Core = 0.4
 Scale = 0.05
 
 simParams = {"Lagrangian": 
@@ -15,18 +17,18 @@ simParams = {"Lagrangian":
                 },
              "FemSim": dict(
                 Class="FemSim",
-                nm_o=500, 
+                nm_o=1000, 
                 nm_i=100, 
                 C_pf=1e8, 
-                Ro=1.0 * Scale, 
-                Ri=0.1 * Scale,
-                Delta_r = 0.01 * Scale)
+                Ro=Scale * 1.0, 
+                Ri=Core * 0.5 * Scale,
+                Delta_r = 0.005 * Scale)
             }
 
 
 PhysicsParams = {"Lagrangian": {
                     'L': 1,
-                    'R': 0.1,
+                    'R': Scale,
                     'd_t': 0.05,
                     'd_e': 0.1505,
                     'a': 1.24e-5,
@@ -119,12 +121,12 @@ def signature(sf: dict, sim:dict):
 
 
 SFpDefault = {'m': 6,
- 'a': 0.5,
- 'b': 0.5,
+ 'a': 1,
+ 'b': 1,
  'n_1':0.4 ,
  'n_2': 1,
  'n_3': 1,
- 's' : Scale # 0.01
+ 's' : Core*Scale # 0.01
  }
 
 

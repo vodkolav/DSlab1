@@ -100,7 +100,7 @@ class CompareSimsPipeline(Pipeline):
 
         case_file = self.tele.CAse.case_filename(field='case_signature')
 
-        WaP = WebAndPerf(self.tele.CAse)
+        WaP = WebAndPerf(self.tele.CAse, width=1200, height=1000)
 
         save_fig(WaP,save_path= case_file + ".html")
 
@@ -111,3 +111,9 @@ class CompareSimsPipeline(Pipeline):
             "Performance": self.simResult
             }
 
+    def output(self):
+        pass
+
+
+    def init_telemetry(self):
+        pass

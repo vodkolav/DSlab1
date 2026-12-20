@@ -19,6 +19,13 @@ def magn(x, y):
     # magnitude of vector
     return np.sqrt(x**2 + y**2)
 
+def Cart2Pol(XY):
+    rho = Magn(XY)
+    x,y = XY[:,0], XY[:,1]
+    phi = np.arctan2(y, x)
+    return(rho, phi)
+
+
 def Magn(xy):
     """Magnitude of the vector in 2D form
 
@@ -47,19 +54,17 @@ def circumference(XY):
     return C 
 
 
-def grain(func, n, endpoint=False, Rmax = 3):
+def grain(func, n, endpoint=False, Rmax = 3): # TODO: why 3 specifically?
     T = np.linspace(0, np.pi*2, n, endpoint=endpoint) + 0.0001
     # T = np.append(T, T[:1])
     I = np.arange(len(T))
     # Calculate Radius for each Theta
     R = func(T)
     R = np.minimum(R,Rmax)
-    RT = np.stack((R,T), axis=1)
 
     X, Y = pol2cart(R, T)
-    XY = np.stack((X,Y), axis=1)
 
-    return I, RT, XY 
+    return I, R, T, X, Y 
 
 
 def normals(XY):

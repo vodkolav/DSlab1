@@ -57,7 +57,7 @@ class FemSim:
         mesh, S, web_vals = self.solve_burnback(**params)
 
 
-        self.feed_curves(mesh, S) #TODO: make it optional
+        self.feed_curves(mesh, S, web_vals) #TODO: make it optional
         Web, P_c, Time, Perimeter, npoints = self.pressure_profile(mesh, S, web_vals, **(self.physicsParams))
         tpoints = npoints
         Thrust = 0 # Kang does not calculate it. I might later...
@@ -163,7 +163,7 @@ class FemSim:
                     "npoints": p.shape[0]}
 
 
-    def feed_curves(self, mesh_ref, S_ref):
+    def feed_curves(self, mesh_ref, S_ref, web_vals):
         self.tele.print("Extracting curves from mesh")
         import matplotlib.tri    as mtri
         import matplotlib.pyplot as plt
@@ -173,12 +173,6 @@ class FemSim:
 
         self.dump_mesh(locals())
 
-        #TODO: parametrize this too
-        Delta_r = self.simParams["Delta_r"]
-        sz = np.max(S_ref) - np.min(S_ref)
-        n_levels = int(sz/Delta_r) + 1
-        web_vals = np.linspace(np.min(S_ref), np.max(S_ref), n_levels)
-        
         contours = plt.tricontour(tri, S_ref, levels=web_vals,)
 
         for data in self.emit(contours, web_vals):

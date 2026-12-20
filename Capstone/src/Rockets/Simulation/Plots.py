@@ -530,15 +530,19 @@ def PerPh(simDF, **kwargs):
                    color_discrete_sequence=['red'], **kwargs)
     Thrust.update_traces(name = 'Chamber pressure', line=dict(width=2))
 
-    Thrust.update_yaxes(title='Chamber pressure', 
+    Thrust.update_yaxes(title='Chamber pressure, Pa', 
                       tickfont=dict(color='red'))
+
+    Thrust.update_xaxes(title='Time, sec')
 
     delta_t = px.line(simDF, x = 'Time', y = 'Delta_t',
                    color_discrete_sequence=['blue'], **kwargs)
     delta_t.update_traces(name = 'Delta_t', line=dict(width=2))
 
-    delta_t.update_yaxes(title='Delta_t', 
+    delta_t.update_yaxes(title='Delta_t, sec', 
                     tickfont=dict(color='blue'))
+    delta_t.update_xaxes(title='Time, sec')
+
     
     return Thrust, delta_t
 
@@ -560,8 +564,8 @@ def Initial(**kwargs):
     """
 
     f1 = formula1(**kwargs)
-    I, RT, XY  = grain(f1, 1000)
-    return go.Figure(go.Scatter(x = XY[:,0], y = XY[:,1],line=dict(color='black'), name="initial"))
+    I, R, T, X, Y  = grain(f1, 1000)
+    return go.Figure(go.Scatter(x = X, y = Y,line=dict(color='black'), name="initial"))
 
 
 def ConfTable(confdf):
@@ -617,7 +621,7 @@ def WebAndPerf(CAse, **kwargs):
             'Performance (Steps vs. Perimeter and npoints)', 
             ],
         "horizontal_spacing": 0.1,
-        "vertical_spacing": 0.2,
+        "vertical_spacing": 0.1,
         "specs":[[{                },{"secondary_y": True}],
                  [{"type": "domain"},{"secondary_y": True}]],
     }
@@ -631,7 +635,7 @@ def WebAndPerf(CAse, **kwargs):
 
     maxsteps = config["Aux"]["steps"]
 
-    cir, pts = Perf(simdf, range_x = [-1,maxsteps+1])
+    cir, pts = Perf(simdf)
 
     thr, tim = PerPh(simdf)
 

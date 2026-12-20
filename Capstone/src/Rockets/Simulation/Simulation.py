@@ -1,7 +1,7 @@
 
 import numpy as np
 from Rockets.Geometry import circumference, normals, Magn, cslice, pol2cart,\
-                            cart2pol, intersections, slerp, rarefactions, segments,\
+                            cart2pol, Cart2Pol, intersections, slerp, rarefactions, segments,\
                             interp, interp_parametric, bimodal_means, grain
 from Rockets.Equations import EquationsManager
 from Benchmarking.sensors.Harvester import Harvester
@@ -34,7 +34,7 @@ class Lagrangian:
             raise ValueError('window_size must be >= 2')
         self.window_size = window_size
 
-        hrvstrconf = {"varnames": ["self.SimStep","self.Web", "self.Time", "Thrust", "P_c"],
+        hrvstrconf = {"varnames": ["self.SimStep","self.Web", "self.Time", "P_c", "Thrust"],
                       "on_size_mismatch": "error"}
 
         self.harvester = Harvester(None, **hrvstrconf)
@@ -60,7 +60,9 @@ class Lagrangian:
         self.SimStep=-1
         self.Time = 0
         self.Web = 0
-        self.I, self.RT, self.XY = grain(func, self.n)
+        self.I, self.R, self.T, X, Y  = grain(func, self.n)
+        
+        self.XY = np.stack((X,Y), axis=1)
 
         self.validate_grain()
 
@@ -89,8 +91,10 @@ class Lagrangian:
         iB = np.ones_like(newI)*2
 
         self.B = np.insert(self.B, newI, iB)
+        # assume that at initiation all points are active
+        self.A = np.ones_like(self.I) 
         
-        self.A = self.active(self.XY)
+        self.A, self.XY = self.active(self.XY)
 
 
     def dump_curves(self, fnlocals):
@@ -108,10 +112,9 @@ class Lagrangian:
 
 
     def validate_grain(self):
-        R = self.RT[:,0]
-        if any(R<0):
+        if any(self.R < 0):
             raise ValueError("Grain validation error: shape Radius cannot be negative")
-        if any(R > self.Ph.hr):
+        if any(self.R > self.Ph.hr):
             raise ValueError("Grain validation error: initial shape outside of the casing")
 
 
@@ -277,9 +280,21 @@ class Lagrangian:
     def active(self, XY):
         # Note: this assumes the center of hull is at (0,0)
         # otherwise it will give incorrect result
-        R = Magn(XY)
-        A = R < self.Ph.hr
-        return A
+        self.R, self.T = Cart2Pol(XY)
+        A = self.R < self.Ph.hr  # [self.A]
+
+        # move inactive points precisely to casing
+        # NOTE: "precisely" interferes with detecting active points.
+        # "shadow" active points are produced because "self.R < self.Ph.hr" occasionally
+        # returns false positives due to precision loss in cart<>pol conversions.
+        # Here "+ self.Delta_r * 0.0001" is a temp workaround that moves them
+        # a tiny bit outside the casing, preventing false positives. 
+        # TODO: implement pointwise update/insert on A, just like F, B, ...
+
+        self.R[~A] = self.Ph.hr + self.Delta_r * 0.0001
+        X,Y = pol2cart(self.R, self.T)
+        XY = np.stack((X,Y), axis=1) 
+        return A, XY
 
 
     def advance(self, O, N, d, A):
@@ -351,11 +366,12 @@ class Lagrangian:
         iB = np.ones_like(iI)*2 # brr=2; born from rarefactions has value 2 in B
         self.B = np.insert(B, iI, iB, axis=0)
 
-
-        A2 = self.active(XY2)
+# detect points that reached casing, mark them as inactive and make them flush with the casing
+        A2, XY2 = self.active(XY2)
         self.S = segments(XY2)
         self.M = Magn(self.S)
 
+# calculate active perimeter and the physics. 
         Perimeter = np.sum(self.M*A2)
 
 
@@ -370,7 +386,9 @@ class Lagrangian:
         tpoints = len(self.I) # total points
         #TODO: think about dropping inactive points for effeciency. 
         # but careful, we need some of them for derivatives
-        self.tele.ping("step:", self.SimStep, " | points(active,total): (", npoints, tpoints, ") | perimeter:", Perimeter)
+        self.tele.ping("step:", self.SimStep, 
+                       " | points(active,total): (", npoints, tpoints, 
+                       ") | perimeter:", Perimeter)
 
         self.dump_simulation(locals())
 
