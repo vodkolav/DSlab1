@@ -29,7 +29,7 @@ def dots_and_arrows(dfC, color_map, dfI, **kwargs):
                            name='Propagation',
                            hoverinfo = 'text',
                            hovertext=dfC.hovertext, 
-                           scale=1, arrow_scale=.3)
+                           scale=1, arrow_scale=.03)
 
 
     
@@ -277,13 +277,13 @@ def preproc_curves_data(HScurves, dopad = False, **kwargs):
 
     E = ~HScurves.A
 
-    HScurves["stat"] =  F*1 + B*4 + E*2 
+    HScurves["stat"] =  F*1 + B*4 + E*2 +4
 
     if dopad:
         HScurves = minipad(HScurves, index = "SimStep", col = "I", value="stat" )
-        HScurves = minipad(HScurves, col = "SimStep", index = "I", value = "stat" )
+        # HScurves = minipad(HScurves, col = "SimStep", index = "I", value = "stat" )
 
-    sm10 = (HScurves['SimStep']%10)
+    sm10 = (HScurves['SimStep']%10).astype(int)
 
     HScurves['StepMod10'] = sm10.astype(str)
 
@@ -325,7 +325,14 @@ def preproc_intersections_data(HSintersections, **kwargs):
     if 'clas' not in dfI.columns:
         dfI['clas'] = ~dfI.valid*1 + dfI.condi*2 + dfI.condj * 4
 
-    dfI['hovertext'] = dfI.apply( lambda r : "<br>".join([ f"i: {r.i}", f"j: {r.j}", f"cls: {r.clas}"]), axis=1)
+
+    hovercols = trypop(kwargs,"hovertext", ["i","j","clas"])
+
+    # hovercols = [f"{c}: {r[c]}" for c in hovercols]
+
+    #[ f"i: {r.i}", f"j: {r.j}", f"cls: {r.clas}"]
+    
+    dfI['hovertext'] = dfI.apply( lambda r : "<br>".join([f"{c}: {r[c]}" for c in hovercols]), axis=1)
 
 
     return dfI
@@ -708,6 +715,13 @@ def secondary_y(fig1, fig2, title = 'legend'):
                       yaxis2=dict(title=title2, overlaying='y', side='right'),  
                      )
 
+    return fig
+
+
+def glue(fig1: go.Figure, fig2: go.Figure) -> go.Figure:
+    """Combine two figures by placing their traces on the same axes."""
+    fig = go.Figure(fig1)
+    fig.add_traces(fig2.data)
     return fig
 
 

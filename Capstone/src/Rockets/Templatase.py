@@ -9,11 +9,11 @@ Scale = 0.05
 simParams = {"Lagrangian": 
                 {
                 "Class": "Lagrangian",
-                "steps": 500,
+                # "steps": 500,
                 "Delta_r": 0.001,
                 "n": 800,
-                "window_size": 100, 
-                "interp":  "interp_parametric" #'manydumb'
+                "window_size": 70, 
+                "interp_method":  "interp_parametric" #'manydumb'
                 },
              "FemSim": dict(
                 Class="FemSim",
@@ -51,7 +51,7 @@ PhysicsParams = {"Lagrangian": {
 
 # TODO: maybe better to establish some kind of reference here
 AuxParams = {
-    "steps": 100,
+    "steps": 500,
     "R": Scale
 }
 
@@ -61,8 +61,24 @@ tracks = {
             "sensor": "harvest",
             "func_name": "dump_curves", 
             "varnames": ["self.I", "self.XY", "self.A", "self.B", "F",
-                         "self.SimStep", "self.N", "E", "self.Delta_r"],
+                         "self.SimStep", "self.N", "E", "self.Delta_r", "self.Delta_x"],
             "on_size_mismatch": "error"},
+
+        "intersections": {
+            "sensor": "harvest",
+            "func_name": "dump_intersections", 
+            "varnames": ["self.SimStep", 
+                         "i", "j", "ti", "tj", "P", 
+                         "valid", "condi", "condj"],
+            "elems": 'pois'},
+
+        "fillings": {
+            "sensor": "harvest",
+            "func_name": "dump_fillings", 
+            "varnames": [ "self.SimStep", "method", "XY", "T", "I", "L", "i", "p", "w"],
+            "on_size_mismatch": "warn",
+            },
+
         "simulation": {
             "sensor": "harvest",
             "func_name": "dump_simulation", 
@@ -70,7 +86,7 @@ tracks = {
                         "Perimeter", "npoints", "tpoints", "Thrust", "P_c"],
             "on_size_mismatch": "error"},
 
-        "Pipeline": {
+        "runtime": {
             "sensor": "timer",
             "func_name": ["init_physics", "init_sim", "run_case", "post_case"], 
             "Class": "CompareSimsPipeline",
@@ -98,7 +114,7 @@ tracks = {
             "varnames": ["SimStep", "Web", "Time", 
                          "Perimeter", "npoints", "tpoints", "Thrust", "P_c"],
             "on_size_mismatch": "error"},
-        "Pipeline": {
+        "runtime": {
             "sensor": "timer",
             "Class": "CompareSimsPipeline",
             "func_name": ["init_physics", "init_sim", "run_case", "post_case"], 
@@ -130,7 +146,7 @@ SFpDefault = {'m': 6,
  }
 
 
-def get(s):
+def Template(s):
     template = {
           "config":{
               "SFparams": SFpDefault,

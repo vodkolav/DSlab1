@@ -1,6 +1,6 @@
 from Rockets.utils import parse_sf_params
 from pathlib import Path
-
+import numpy as np
 
 
 def from_screenshots(path, patt = "*"):
@@ -46,3 +46,22 @@ def from_consts():
     boop = [case1, case2, case3]
     boop = [{"SFparams": c, "file": "from_consts"} for c in boop]
     return boop
+
+
+n_1 = np.round(np.arange(-2.59,2.99, .845),2)
+n_2 = np.round(np.arange(-2.59,2.99, .845),2)[2:-3]
+n_3 = np.round(np.arange(-2.59,2.99, .802),2)[3:-1]
+
+
+def grid_from_ranges(s = "Lagrangian"):
+
+    """_summary_
+        s:  any["Lagrangian","FemSim"]
+    """
+    Grid = {
+       "config.simulation.Class": [s],
+     #  "config.SFparams.n_1": n_1,
+       "config.SFparams.n_2": n_2,
+      "config.SFparams.n_3": n_3
+       }
+    return Grid

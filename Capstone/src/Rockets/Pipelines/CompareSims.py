@@ -100,7 +100,7 @@ class CompareSimsPipeline(Pipeline):
 
         case_file = self.tele.CAse.case_filename(field='case_signature')
 
-        WaP = WebAndPerf(self.tele.CAse, width=1200, height=1000)
+        WaP = WebAndPerf(self.tele.CAse, width=1400, height=1000)
 
         save_fig(WaP,save_path= case_file + ".html")
 

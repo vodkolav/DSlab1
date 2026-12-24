@@ -30,46 +30,30 @@ dest = dataroot + "data/Generated-dbg/"
 # chosengrid = {
 #       "config.SFparams": dicts,
 #        }   
+#case_template = simppl.case_template()
+#case_template["tracks"].pop('profile')
+# bench.set_cases(cases) # res) 
 
-
-
-n_1 = np.round(np.arange(-2.59,2.99, .845),2)
-n_2 = np.round(np.arange(-2.59,2.99, .845),2)[2:-2]
-n_3 = np.round(np.arange(-2.59,2.99, .802),2)[3:-1]
-
-LagrGrid = {
-       "config.simulation.Class": ["Lagrangian"],
-      # "config.SFparams.n_1": n_1,
-        "config.SFparams.n_2": n_2,
-        "config.SFparams.n_3": n_3
-       }   
-
-FEMGrid = {
-       "config.simulation.Class": ["FemSim"],
-     #  "config.SFparams.n_1": n_1,
-       "config.SFparams.n_2": n_2,
-    #  "config.SFparams.n_3": n_3
-       }   
 
 bench = Bench(benchmarks_root=dataroot + "benchmarks",
               output_root= dataroot + "output",
             #    folder="20261110/1737",
-              onerror = "fail")
+            #  onerror = "skip" ) 
+            onerror = "fail" ) 
 
 bench.np_orient = "horz"
 
-#case_template = simppl.case_template()
-#case_template["tracks"].pop('profile')
 
 bench.configure(CompareSimsPipeline)
 
 
-# bench.set_cases(cases) # res) 
-bench.unfurl_grid(Templatase.get("Lagrangian"), LagrGrid)
+template = Templatase.Template("Lagrangian")
+
+LagrGrid = SFparams.grid_from_ranges()
+
+bench.unfurl_grid(template, LagrGrid)
 
 # bench.unfurl_grid(Templatase.get("FemSim"), FEMGrid)
-
-
 
 bench.run_experiments()
 

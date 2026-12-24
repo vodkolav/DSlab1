@@ -1,7 +1,7 @@
 from pyfreefem import FreeFemRunner
 from Rockets.Kang.saburnbackfinal import extract_contour_P1
 import numpy as np
-from Benchmarking.telemetry_manager import DummyTelemetryManager
+from Benchmarking.telemetry_manager import Telemetry
 from Benchmarking.sensors.Harvester import Harvester
 
 class FemSim:
@@ -18,7 +18,7 @@ class FemSim:
         self.SFparams: dict = SFparams
         self.simParams: dict = simParams
         self.physicsParams: dict = physics
-        self.tele = DummyTelemetryManager()
+        self.tele = Telemetry()
 
         hrvstrconf = {"varnames": ["SimStep", "Web", "Time", "Thrust", "P_c"],
                       "on_size_mismatch": "error"}

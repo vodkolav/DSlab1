@@ -6,13 +6,14 @@ from Rockets.Geometry import circumference, normals, Magn, cslice, pol2cart,\
 from Rockets.Equations import EquationsManager
 from Benchmarking.sensors.Harvester import Harvester
 
-from Benchmarking.telemetry_manager import DummyTelemetryManager
+from Benchmarking.telemetry_manager import Telemetry
+
 
 
 
 class Lagrangian:
 
-    def __init__(self, func, physics, n = 1000, Delta_r = None, window_size=50, interp_method = 'manydumb', **kwargs ):
+    def __init__(self, func, physics, n = 1000, Delta_r = None, window_size=50, interp_method = 'manydumb'):
         """Simulate SRM burnback
 
         Args:
@@ -28,7 +29,7 @@ class Lagrangian:
             ValueError: _description_
         """
 
-        self.tele = DummyTelemetryManager()
+        self.tele = Telemetry()
         #Settings
         if window_size < 2:
             raise ValueError('window_size must be >= 2')
@@ -47,54 +48,50 @@ class Lagrangian:
         self.Ph: Physics = physics
         self.func = func
         self.n = n
+        self.Delta_r = Delta_r 
+        self.Delta_x = Delta_r 
         # TODO: validations of func and casing size
 
-
         # Caching variables: only relevant to current step.
-        
-        # normals; size: [n,2]
-        self.N = []
 
 
-        #Variables
-        self.SimStep=-1
+    def step0(self):
+#Create Grain
+
+        self.SimStep=-2
         self.Time = 0
         self.Web = 0
-        self.I, self.R, self.T, X, Y  = grain(func, self.n)
-        
+        self.I, self.R, self.T, X, Y  = grain(self.func, self.n)
         self.XY = np.stack((X,Y), axis=1)
 
         self.validate_grain()
 
-        # segment direction vectors; size: [n,2]
-        self.S = segments(self.XY)
-
-        self.M = Magn(self.S)
-
-        self.Delta_r = Delta_r if bool(Delta_r) else bimodal_means(self.M).min()
-
-        divergents = rarefactions(self.M, self.Delta_r)
-
-        newI, newXY =  self.fill(self.I, self.XY, divergents )
-
-        self.B = np.zeros_like(self.I)
-
-        XY = np.insert(self.XY, newI, newXY, axis=0)
-        I = np.arange(XY.shape[0])
-        self.I, self.XY = I, XY
-
+        self.N = normals(self.XY)
         self.S = segments(self.XY)
         self.M = Magn(self.S)
-        self.Delta_r = Delta_r if bool(Delta_r) else bimodal_means(self.M).max()
+        E = self.XY
 
-
-        iB = np.ones_like(newI)*2
-
-        self.B = np.insert(self.B, newI, iB)
+        # no points are filtered
+        F = np.zeros_like(self.I)
+        # all points are born 
+        self.B = np.ones_like(self.I)
         # assume that at initiation all points are active
         self.A = np.ones_like(self.I) 
-        
-        self.A, self.XY = self.active(self.XY)
+
+        self.dump_curves(locals())
+
+        self.SimStep=-1
+
+        self.Delta_x = bimodal_means(self.M).min() * 2
+
+        self.I, self.XY, self.A = self.treat_holes(self.I, self.XY)
+        E = self.XY
+        F = np.zeros_like(self.I)
+        self.N = normals(self.XY)
+        self.Delta_x = bimodal_means(self.M).max() * 2
+      
+        self.Delta_r = self.Delta_r if bool(self.Delta_r) else self.Delta_x * 2
+        self.dump_curves(locals())
 
 
     def dump_curves(self, fnlocals):
@@ -104,6 +101,9 @@ class Lagrangian:
         pass
 
     def dump_intersections(self, fnlocals):
+        pass
+
+    def dump_fillings(self, fnlocals):
         pass
 
     def dump_simulation(self, fnlocals):
@@ -183,7 +183,10 @@ class Lagrangian:
 
 
     def interpolate(self, XY1, i, s, p, method):
-        xy = []
+        XY_new = []
+        i_new = []
+
+        # self.tele.brpt(p>10)
 
         if method in ('manydumb'):
             ofsts = np.linspace([0,],[1,],p+2)[1:-1]
@@ -191,51 +194,64 @@ class Lagrangian:
             wat = np.dot(ofsts, s.T)
 
             j = cslice(i,i+1,XY1.shape[0])
-            xy  = XY1[j,:] + wat 
+            XY_new  = XY1[j,:] + wat 
+            onns = np.ones(p)
+
+            i_new = onns * (j) 
 
 
         elif method == 'interp':
             # first, calculate x values where y needs to be interpolated
-            xy = self.interpolate(XY1, i,s,p, method = 'manydumb')
+            XY_new = self.interpolate(XY1, i,s,p, method = 'manydumb')
             slc = cslice(i-3,i+3, XY1.shape[0])
             try:
-                xy = interp(XY1[slc,:], xy)
+                XY_new = interp(XY1[slc,:], XY_new)
             except Exception as e:
                 self.tele.error(e)
 
 
         elif method == 'interp_parametric':
 
-            w=3 # half-width of the interpolation chord window 
+            w=2 # half-width of the interpolation chord window 
 
             ofsts = np.linspace(0,1,p+2)[1:-1]
 
-            slc = cslice(i-w,i+w, XY1.shape[0])
+            slc = cslice(i-w,i+w+1, XY1.shape[0])
 
             XY_v = XY1[slc,:]
             d_v = self.M[slc]
+            d_v = np.concatenate([[0], d_v[:-1]])
+            t_v =  np.cumsum(d_v)
 
-            t_v =  np.cumsum(np.concatenate([[0], d_v[:-1]]))
+            t_new = t_v[w] + d_v[w+1] * ofsts
 
-            t_new = t_v[w-1] + d_v[w-2] * ofsts
+            onns = np.ones(p)
 
+            ii = cslice(i,i+1,XY1.shape[0])
+            i_new = onns * (ii) 
 
-            try:
-                xy = interp_parametric(XY_v, t_v, t_new)
-            except Exception as e:
-                self.tele.error(e)
+            # try:
+            XY_new = interp_parametric(XY_v, t_v, t_new)
+            # except Exception as e:
+            #     self.tele.error(e)
+
+            XY = np.vstack([XY_v, XY_new])
+            T  = np.hstack([t_v, t_new])
+            I  = np.hstack([slc, i_new])
+            L  = ['v']*len(slc) + ['n']*len(i_new)
+            self.dump_fillings(locals())
 
         elif method == 'slerp':
             # not working! 
             f,t = cslice(i-1,i+1, XY1.shape[0])
             newN = slerp(self.N[f,:], self.N[t,:], self.Delta_r)
-            xy = self.advance(XY1[f,:], newN, self.Delta_r, True)
-            onns = np.ones(xy.shape[0])
+            XY_new = self.advance(XY1[f,:], newN, self.Delta_r, True)
+            onns = np.ones(XY_new.shape[0])
 
         else: 
             raise KeyError(f" method {method} not recognized")
 
-        return xy
+        return XY_new, i_new
 
 
     def fill(self, I, XY1, divergents):
@@ -256,7 +272,7 @@ class Lagrangian:
 
             l_d = self.M[divergents]  # lengths of those segments
 
-            P_d = (l_d/self.Delta_r).astype(int) # number of points to add along each such segment
+            P_d = (l_d/self.Delta_x).astype(int) # number of points to add along each such segment
 
 
             newXY = np.zeros((0,2))
@@ -265,11 +281,20 @@ class Lagrangian:
             for i,s,p in zip(I_d, S_d, P_d):
                 onns = np.ones(p)
 
-                xy = self.interpolate(XY1, i, s, p, self.method)
+                try: 
+                    method = self.method
+                    xy, ii = self.interpolate(XY1, i, s, p, method= method)
+                except Exception as e:
+                    self.tele.warning(e)
+                    method="manydumb"
+                    xy, ii = self.interpolate(XY1, i, s, p, method = method) # fallback
+
+
+                
 
                 newXY = np.concatenate((newXY, xy), axis=0)
 
-                newI = np.concatenate((newI, onns*(i)), axis=0)
+                newI = np.concatenate((newI, ii), axis=0)
 
             newI = newI.astype(int)+1
             # newI, newXY
@@ -301,6 +326,32 @@ class Lagrangian:
         dd = np.ones([2,1]) * d
         E =  O + (dd * A).T * N
         return E
+
+
+    def treat_holes(self, I1, XY1):
+# I2  
+# detect rarefactions
+        divergents = rarefactions(self.M, self.Delta_x)
+
+# birth new points for filling the rarefactions
+        iI, iXY =  self.fill(I1, XY1, divergents )
+
+        XY2 = np.insert(XY1, iI, iXY, axis=0)
+        I2 = np.arange(XY2.shape[0])
+
+
+        iB = np.ones_like(iI)*2 # brr=2; born from rarefactions has value 2 in B
+
+        self.B = np.insert(self.B, iI, iB, axis=0)
+
+# detect points that reached casing, mark them as inactive and make them flush with the casing
+        A2, XY2 = self.active(XY2)
+
+        self.S = segments(XY2)
+        self.M = Magn(self.S)
+
+
+        return I2, XY2, A2
 
 
     def step(self, I, XY, A):
@@ -342,34 +393,14 @@ class Lagrangian:
 # Filter caustics points
         if F1.size != 0: #TODO should check if filt has any True instead
             XY1 = XY1[~F1]
-            B = B[~F1]
+            self.B = B[~F1]
 
         I1 = np.arange(XY1.shape[0])
 
-        self.dump_curves1(locals())
-
-# I2  
-# detect rarefactions
         self.S = segments(XY1)
-
         self.M = Magn(self.S)
 
-        divergents = rarefactions(self.M, self.Delta_r)
-
-# birth new points for filling the rarefactions
-        iI, iXY =  self.fill(I1, XY1, divergents )
-
-        XY2 = np.insert(XY1, iI, iXY, axis=0)
-        I2 = np.arange(XY2.shape[0])
-
-
-        iB = np.ones_like(iI)*2 # brr=2; born from rarefactions has value 2 in B
-        self.B = np.insert(B, iI, iB, axis=0)
-
-# detect points that reached casing, mark them as inactive and make them flush with the casing
-        A2, XY2 = self.active(XY2)
-        self.S = segments(XY2)
-        self.M = Magn(self.S)
+        I2, XY2, A2 = self.treat_holes(I1, XY1)
 
 # calculate active perimeter and the physics. 
         Perimeter = np.sum(self.M*A2)
@@ -415,7 +446,9 @@ class Lagrangian:
         Returns:
             dict: dictionary of results data
         """
-        
+
+        self.step0()
+
         self.tele.print('Simulation step size(d):', self.Delta_r)
         self.tele.print('Simulation Steps:', steps)
         self.tele.print('Curve points (n):', self.n)
